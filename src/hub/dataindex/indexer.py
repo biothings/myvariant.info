@@ -24,6 +24,10 @@ class MyVariantJSONSerializer(JSONSerializer):
     See https://github.com/elastic/elasticsearch-py/blob/master/elasticsearch/serializer.py
     """
 
+    def __repr__(self):
+        # biothings keys its ES client cache on this; the default repr (object address) leaks one client per batch
+        return "MyVariantJSONSerializer()"
+
     def loads(self, s):
         try:
             # return json.loads(s)
