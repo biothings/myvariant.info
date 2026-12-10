@@ -125,6 +125,12 @@ class BaseVariantIndexer(Indexer):
         build_service = BuildDocMetaStatsService(src_build=src_build, build_name=self.build_name, logger=self.logger)
         build_service.update_build_meta_stats(meta_stats)
 
+        # STEP 3: derive and store _meta.exists_field_aliases in ES mapping
+        # Overriding post_index() replaces biothings' own, which does this when the build config has
+        #   `exists_field_alias_scan` set. It is a no-op otherwise. Run it after STEP 1: both steps
+        #   read, change and write back the whole `_meta`, so they must not run concurrently.
+        await super().post_index(*args, **kwargs)
+
         # return nothing, otherwise the returned values would be written to the associated build_doc by PostIndexJSR
         return
 
