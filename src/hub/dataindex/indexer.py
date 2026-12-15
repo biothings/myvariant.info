@@ -131,8 +131,13 @@ class BaseVariantIndexer(Indexer):
         #   read, change and write back the whole `_meta`, so they must not run concurrently.
         await super().post_index(*args, **kwargs)
 
-        # return nothing, otherwise the returned values would be written to the associated build_doc by PostIndexJSR
-        return
+        # return only what Indexer.pre_index() registers, `environment` and `host`, because PostIndexJSR writes the returned
+        #   values to the associated build_doc. A ColdHotIndexer runs its hot indexer's ("index", "post") steps without
+        #   "pre", so biothings' cumulative result, which is all that gets written to `build_doc["index"][<index>]`, never
+        #   includes the cold indexer's pre_index() output. Without `environment`, SnapshotEnv._doc() can't match the index
+        #   to its build, and creating a snapshot fails with "Not a hub-managed index.".
+        #   Do not return anything else, e.g. the values of super().post_index().
+        return {"host": self.es_client_args.get("hosts"), "environment": self.env_name}
 
 
 class MyVariantIndexerManager(IndexManager):
